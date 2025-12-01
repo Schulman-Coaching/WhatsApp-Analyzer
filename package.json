@@ -19,6 +19,7 @@
     "express": "^5.2.0",
     "formidable": "^3.5.4",
     "multer": "^2.0.2",
-    "openai": "^6.9.1"
+    "openai": "^6.9.1",
+    "resend": "^6.5.2"
   }
 }
