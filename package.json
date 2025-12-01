@@ -12,6 +12,8 @@
   "license": "ISC",
   "description": "WhatsApp chat analyzer for member directory and AI/automation opportunities",
   "dependencies": {
+    "@sendgrid/mail": "^8.1.6",
+    "busboy": "^1.6.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.0",
