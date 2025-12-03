@@ -13,13 +13,17 @@
   "description": "WhatsApp chat analyzer for member directory and AI/automation opportunities",
   "dependencies": {
     "@sendgrid/mail": "^8.1.6",
+    "@supabase/supabase-js": "^2.39.0",
     "busboy": "^1.6.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
+    "exceljs": "^4.4.0",
     "express": "^5.2.0",
     "formidable": "^3.5.4",
+    "googleapis": "^130.0.0",
     "multer": "^2.0.2",
     "openai": "^6.9.1",
+    "pdfkit": "^0.14.0",
     "resend": "^6.5.2"
   }
 }

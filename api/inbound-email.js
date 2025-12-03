@@ -7,6 +7,97 @@ export const config = {
   },
 };
 
+// Parse raw MIME email to extract text and attachments
+function parseRawEmail(rawEmail) {
+  const result = {
+    from: null,
+    subject: null,
+    textBody: '',
+    attachments: []
+  };
+
+  // Extract headers
+  const headerMatch = rawEmail.match(/^From:\s*(.+)$/mi);
+  if (headerMatch) {
+    const fromMatch = headerMatch[1].match(/<([^>]+)>/) || [null, headerMatch[1].trim()];
+    result.from = fromMatch[1];
+  }
+
+  const subjectMatch = rawEmail.match(/^Subject:\s*(.+)$/mi);
+  if (subjectMatch) {
+    result.subject = subjectMatch[1].trim();
+  }
+
+  // Check for multipart content
+  const boundaryMatch = rawEmail.match(/boundary="?([^"\r\n]+)"?/i);
+
+  if (boundaryMatch) {
+    const boundary = boundaryMatch[1];
+    const parts = rawEmail.split(new RegExp(`--${boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+
+    for (const part of parts) {
+      if (part.trim() === '' || part.trim() === '--') continue;
+
+      // Check for attachment
+      const filenameMatch = part.match(/filename="?([^"\r\n]+)"?/i);
+      const contentTypeMatch = part.match(/Content-Type:\s*([^\r\n;]+)/i);
+      const transferEncodingMatch = part.match(/Content-Transfer-Encoding:\s*(\S+)/i);
+
+      // Split headers from body in this part
+      const partSplit = part.split(/\r?\n\r?\n/);
+      const partHeaders = partSplit[0] || '';
+      const partBody = partSplit.slice(1).join('\n\n').trim();
+
+      if (filenameMatch && filenameMatch[1].endsWith('.txt')) {
+        // This is a .txt attachment
+        let content = partBody;
+        const encoding = transferEncodingMatch ? transferEncodingMatch[1].toLowerCase() : '';
+
+        if (encoding === 'base64') {
+          try {
+            content = Buffer.from(partBody.replace(/\s/g, ''), 'base64').toString('utf-8');
+          } catch (e) {
+            console.error('Base64 decode error:', e);
+          }
+        } else if (encoding === 'quoted-printable') {
+          content = content.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, hex) =>
+            String.fromCharCode(parseInt(hex, 16))
+          );
+        }
+
+        result.attachments.push({
+          filename: filenameMatch[1],
+          content: content
+        });
+      } else if (contentTypeMatch && contentTypeMatch[1].includes('text/plain') && !filenameMatch) {
+        // Plain text body
+        let content = partBody;
+        const encoding = transferEncodingMatch ? transferEncodingMatch[1].toLowerCase() : '';
+
+        if (encoding === 'base64') {
+          try {
+            content = Buffer.from(partBody.replace(/\s/g, ''), 'base64').toString('utf-8');
+          } catch (e) {
+            console.error('Base64 decode error:', e);
+          }
+        } else if (encoding === 'quoted-printable') {
+          content = content.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, (_, hex) =>
+            String.fromCharCode(parseInt(hex, 16))
+          );
+        }
+
+        result.textBody += content + '\n';
+      }
+    }
+  } else {
+    // Not multipart - just extract body after headers
+    const bodySplit = rawEmail.split(/\r?\n\r?\n/);
+    result.textBody = bodySplit.slice(1).join('\n\n');
+  }
+
+  return result;
+}
+
 // WhatsApp message patterns
 const MESSAGE_PATTERNS = [
   /^\[(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]\s*([^:]+):\s*(.*)$/,
@@ -431,11 +522,11 @@ export default async function handler(req, res) {
       req.pipe(busboy);
     });
 
-    const senderEmail = fields.from || fields.sender;
-    const subject = fields.subject || 'WhatsApp Chat Analysis';
-
-    // Find .txt attachment
+    let senderEmail = fields.from || fields.sender;
+    let subject = fields.subject || 'WhatsApp Chat Analysis';
     let chatText = null;
+
+    // First check for directly uploaded attachments (from form-data)
     for (const attachment of attachments) {
       if (attachment.filename?.endsWith('.txt')) {
         chatText = attachment.content.toString('utf-8');
@@ -443,17 +534,53 @@ export default async function handler(req, res) {
       }
     }
 
-    // Also check email body for pasted chat
+    // If no direct attachment, parse the raw email from Cloudflare Worker
     if (!chatText && fields.text) {
-      const bodyLines = fields.text.split('\n');
-      // Check if body looks like a WhatsApp export
-      const hasWhatsAppFormat = bodyLines.some(line =>
-        MESSAGE_PATTERNS.some(pattern => pattern.test(line))
-      );
-      if (hasWhatsAppFormat) {
-        chatText = fields.text;
+      const parsedEmail = parseRawEmail(fields.text);
+
+      // Use parsed email info if available
+      if (parsedEmail.from && !senderEmail) {
+        senderEmail = parsedEmail.from;
+      }
+      if (parsedEmail.subject && subject === 'WhatsApp Chat Analysis') {
+        subject = parsedEmail.subject;
+      }
+
+      // Check for .txt attachments in parsed email
+      for (const attachment of parsedEmail.attachments) {
+        if (attachment.filename?.endsWith('.txt')) {
+          chatText = attachment.content;
+          console.log('Found attachment:', attachment.filename, 'length:', chatText.length);
+          break;
+        }
+      }
+
+      // If still no chat, check if body looks like WhatsApp export
+      if (!chatText && parsedEmail.textBody) {
+        const bodyLines = parsedEmail.textBody.split('\n');
+        const hasWhatsAppFormat = bodyLines.some(line =>
+          MESSAGE_PATTERNS.some(pattern => pattern.test(line))
+        );
+        if (hasWhatsAppFormat) {
+          chatText = parsedEmail.textBody;
+          console.log('Found WhatsApp format in email body');
+        }
+      }
+
+      // Last resort: check raw text field directly
+      if (!chatText) {
+        const bodyLines = fields.text.split('\n');
+        const hasWhatsAppFormat = bodyLines.some(line =>
+          MESSAGE_PATTERNS.some(pattern => pattern.test(line))
+        );
+        if (hasWhatsAppFormat) {
+          chatText = fields.text;
+          console.log('Found WhatsApp format in raw text');
+        }
       }
     }
+
+    console.log('Sender:', senderEmail, 'Subject:', subject, 'Chat found:', !!chatText);
 
     if (!chatText) {
       // Send error response email

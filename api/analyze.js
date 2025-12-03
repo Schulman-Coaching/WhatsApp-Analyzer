@@ -1,12 +1,20 @@
+/**
+ * Enhanced WhatsApp Chat Analysis API
+ * Supports multiple analysis types, Python NLP, and database storage
+ */
+
 import { IncomingForm } from 'formidable';
 import { readFileSync } from 'fs';
+import { createHash } from 'crypto';
 
-// Disable body parsing, we'll handle it with formidable
 export const config = {
   api: {
     bodyParser: false,
   },
 };
+
+// Python service URL
+const PYTHON_SERVICE_URL = process.env.PYTHON_SERVICE_URL || 'http://localhost:8000';
 
 // WhatsApp message patterns
 const MESSAGE_PATTERNS = [
@@ -23,6 +31,27 @@ const SYSTEM_MESSAGE_INDICATORS = [
   'security code changed', 'changed their phone number', 'You joined using',
   'added', 'removed', 'now an admin', 'no longer an admin',
 ];
+
+// Analysis type prompts
+const ANALYSIS_PROMPTS = {
+  sales: `You are a business consultant specializing in AI and automation services. Analyze the following WhatsApp group chat messages and identify opportunities to sell AI and automation services.
+
+For each opportunity, provide the type of service, pain points identified, evidence from chat, value proposition, priority (High/Medium/Low), and target members.
+
+Focus on: repetitive tasks, data management needs, customer service bottlenecks, scheduling challenges, content creation needs, sales/marketing automation, document processing, workflow inefficiencies, integration needs, reporting gaps.`,
+
+  community: `You are a community management expert. Analyze this WhatsApp group to assess community health, engagement patterns, and dynamics.
+
+Focus on: engagement distribution, conversation quality, community dynamics, content themes, and moderation needs.
+
+Provide health scores (0-100), member segments, engagement patterns, sentiment analysis, and specific recommendations.`,
+
+  support: `You are a customer support analyst. Analyze this conversation to identify support issues, common questions, and generate FAQ content.
+
+Focus on: issue identification, question patterns, resolution analysis, user sentiment, and knowledge base opportunities.
+
+Extract issues, FAQ candidates, unresolved questions, support metrics, and automation opportunities.`,
+};
 
 function parseWhatsAppChat(chatText) {
   const lines = chatText.split('\n');
@@ -145,65 +174,14 @@ function getEngagementLevel(count) {
   return 'Minimal';
 }
 
-async function analyzeWithAI(chatData, apiKey) {
-  const { members, totalMessages, dateRange } = chatData;
-
-  const samples = getRepresentativeSamples(members, 40);
-  const topContributors = members.slice(0, 10).map(m => `- ${m.name}: ${m.messageCount} messages`).join('\n');
-
-  const prompt = `You are a business consultant specializing in AI and automation services. Analyze the following WhatsApp group chat messages and identify opportunities to sell AI and automation services.
-
-For each opportunity, provide the type of service, pain points identified, evidence from chat, value proposition, priority (High/Medium/Low), and target members.
-
-Focus on: repetitive tasks, data management needs, customer service bottlenecks, scheduling challenges, content creation needs, sales/marketing automation, document processing, workflow inefficiencies, integration needs, reporting gaps.
-
-Group Info: ${members.length} members, ${totalMessages} messages, Date range: ${dateRange.start && dateRange.end ? `${dateRange.start.toLocaleDateString()} to ${dateRange.end.toLocaleDateString()}` : 'Unknown'}
-
-Top Contributors:
-${topContributors}
-
-Sample Messages:
-${samples.map(s => `[${s.sender}]: ${s.content.substring(0, 200)}${s.content.length > 200 ? '...' : ''}`).join('\n')}
-
-Respond with valid JSON only:
-{
-  "groupProfile": { "type": "business/community/family/other", "industry": "string or null", "size": "small/medium/large", "activityLevel": "low/medium/high", "primaryTopics": ["topic1"] },
-  "opportunities": [{ "id": 1, "title": "string", "category": "automation/ai/integration/analytics/other", "description": "string", "painPoints": ["string"], "evidence": ["string"], "solution": "string", "valueProposition": "string", "priority": "high/medium/low", "targetMembers": ["name"], "estimatedImpact": "string", "serviceType": "chatbot/workflow/integration/analytics/content/other" }],
-  "quickWins": [{ "title": "string", "description": "string", "effort": "low/medium", "impact": "string" }],
-  "overallRecommendation": "string"
-}`;
-
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages: [
-          { role: 'system', content: 'You are a business consultant. Always respond with valid JSON only, no markdown.' },
-          { role: 'user', content: prompt },
-        ],
-        temperature: 0.7,
-        max_tokens: 4000,
-      }),
-    });
-
-    const data = await response.json();
-    const content = data.choices[0].message.content;
-    return JSON.parse(content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim());
-  } catch (error) {
-    console.error('AI Analysis error:', error);
-    return getMockAnalysis(chatData);
-  }
-}
-
 function getRepresentativeSamples(members, count) {
   const allMessages = [];
   for (const member of members) {
-    allMessages.push(...member.messages.map(m => ({ sender: member.name, content: m.content, timestamp: m.timestamp })));
+    allMessages.push(...member.messages.map(m => ({
+      sender: member.name,
+      content: m.content,
+      timestamp: m.timestamp
+    })));
   }
 
   const meaningful = allMessages.filter(m =>
@@ -220,37 +198,167 @@ function getRepresentativeSamples(members, count) {
   return samples;
 }
 
+/**
+ * Call Python NLP service for advanced analysis
+ */
+async function callPythonService(messages) {
+  try {
+    const formattedMessages = messages.map(msg => ({
+      sender: msg.sender,
+      content: msg.content,
+      timestamp: msg.timestamp instanceof Date ? msg.timestamp.toISOString() : msg.timestamp,
+    }));
+
+    const response = await fetch(`${PYTHON_SERVICE_URL}/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: formattedMessages }),
+    });
+
+    if (!response.ok) {
+      console.error('Python service error:', await response.text());
+      return null;
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Python service unavailable:', error.message);
+    return null;
+  }
+}
+
+/**
+ * Analyze with OpenAI GPT-4
+ */
+async function analyzeWithAI(chatData, apiKey, analysisType = 'sales', customPrompt = null) {
+  const { members, totalMessages, dateRange } = chatData;
+  const samples = getRepresentativeSamples(members, 40);
+  const topContributors = members.slice(0, 10).map(m => `- ${m.name}: ${m.messageCount} messages`).join('\n');
+
+  // Get the appropriate prompt
+  let basePrompt = customPrompt || ANALYSIS_PROMPTS[analysisType] || ANALYSIS_PROMPTS.sales;
+
+  const prompt = `${basePrompt}
+
+Group Info: ${members.length} members, ${totalMessages} messages, Date range: ${dateRange.start && dateRange.end ? `${dateRange.start.toLocaleDateString()} to ${dateRange.end.toLocaleDateString()}` : 'Unknown'}
+
+Top Contributors:
+${topContributors}
+
+Sample Messages:
+${samples.map(s => `[${s.sender}]: ${s.content.substring(0, 200)}${s.content.length > 200 ? '...' : ''}`).join('\n')}
+
+Respond with valid JSON only. Structure your response based on the analysis type requested.`;
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o',
+        messages: [
+          { role: 'system', content: 'You are a business consultant. Always respond with valid JSON only, no markdown formatting.' },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.7,
+        max_tokens: 4000,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      console.error('OpenAI API error:', data.error);
+      return getMockAnalysis(chatData);
+    }
+
+    const content = data.choices[0].message.content;
+    return JSON.parse(content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim());
+  } catch (error) {
+    console.error('AI Analysis error:', error);
+    return getMockAnalysis(chatData);
+  }
+}
+
 function getMockAnalysis(chatData) {
   const { members, totalMessages } = chatData;
   return {
     groupProfile: {
-      type: 'business', industry: 'Unable to determine without AI analysis',
+      type: 'business',
+      industry: 'Unable to determine without AI analysis',
       size: members.length > 50 ? 'large' : members.length > 15 ? 'medium' : 'small',
       activityLevel: totalMessages > 1000 ? 'high' : totalMessages > 200 ? 'medium' : 'low',
       primaryTopics: ['Analysis requires OpenAI API key'],
     },
     opportunities: [
-      { id: 1, title: 'Automated Group Communication', category: 'automation', description: 'Set up automated responses for common queries', painPoints: ['Manual responses', 'Delayed responses'], evidence: ['Based on message volume'], solution: 'WhatsApp Business API with chatbot', valueProposition: 'Reduce response time', priority: 'high', targetMembers: members.slice(0, 3).map(m => m.name), estimatedImpact: '50% faster responses', serviceType: 'chatbot' },
-      { id: 2, title: 'Content Organization System', category: 'automation', description: 'Automated categorization and archive', painPoints: ['Information gets lost'], evidence: ['High message volume'], solution: 'AI-powered categorization', valueProposition: 'Easy info retrieval', priority: 'medium', targetMembers: members.slice(0, 5).map(m => m.name), estimatedImpact: 'Better accessibility', serviceType: 'integration' },
+      {
+        id: 1,
+        title: 'Automated Group Communication',
+        category: 'automation',
+        description: 'Set up automated responses for common queries',
+        painPoints: ['Manual responses', 'Delayed responses'],
+        evidence: ['Based on message volume'],
+        solution: 'WhatsApp Business API with chatbot',
+        valueProposition: 'Reduce response time',
+        priority: 'high',
+        targetMembers: members.slice(0, 3).map(m => m.name),
+        estimatedImpact: '50% faster responses',
+        serviceType: 'chatbot'
+      },
     ],
-    quickWins: [{ title: 'Add OpenAI API key', description: 'Enable full AI-powered analysis', effort: 'low', impact: 'Comprehensive opportunity identification' }],
-    overallRecommendation: 'Add an OpenAI API key in the Vercel dashboard for detailed, content-aware analysis.',
+    quickWins: [{
+      title: 'Add OpenAI API key',
+      description: 'Enable full AI-powered analysis',
+      effort: 'low',
+      impact: 'Comprehensive opportunity identification'
+    }],
+    overallRecommendation: 'Add an OpenAI API key for detailed, content-aware analysis.',
     note: 'Basic analysis. Add OPENAI_API_KEY environment variable for full analysis.',
   };
 }
 
-function generateReport(analysis, memberDirectory) {
-  return {
+function generateReport(analysis, memberDirectory, pythonAnalysis = null) {
+  const report = {
     executiveSummary: analysis.overallRecommendation,
     groupProfile: analysis.groupProfile,
     memberDirectory: memberDirectory.map(m => ({
-      name: m.name, phone: m.phone, engagement: m.engagementLevel,
-      messageCount: m.messageCount, lastActive: m.lastActive,
+      name: m.name,
+      phone: m.phone,
+      engagement: m.engagementLevel,
+      messageCount: m.messageCount,
+      lastActive: m.lastActive,
     })),
     opportunities: analysis.opportunities,
     quickWins: analysis.quickWins,
-    nextSteps: ['Review opportunities', 'Prioritize based on needs', 'Reach out to high-engagement members', 'Prepare customized proposals'],
+    nextSteps: [
+      'Review opportunities',
+      'Prioritize based on needs',
+      'Reach out to high-engagement members',
+      'Prepare customized proposals'
+    ],
   };
+
+  // Add Python NLP insights if available
+  if (pythonAnalysis) {
+    report.nlpInsights = {
+      sentiment: pythonAnalysis.sentiment,
+      topics: pythonAnalysis.topics,
+      keywords: pythonAnalysis.keywords?.keywords?.slice(0, 20),
+      entities: pythonAnalysis.entities?.entities?.slice(0, 20),
+      emojis: pythonAnalysis.emojis,
+      language: pythonAnalysis.language,
+      metrics: pythonAnalysis.metrics,
+    };
+  }
+
+  return report;
+}
+
+function generateFileHash(content) {
+  return createHash('sha256').update(content).digest('hex').substring(0, 16);
 }
 
 export default async function handler(req, res) {
@@ -275,34 +383,85 @@ export default async function handler(req, res) {
 
     const chatText = readFileSync(file.filepath, 'utf-8');
     const apiKey = fields.apiKey?.[0] || fields.apiKey || process.env.OPENAI_API_KEY;
+    const analysisType = fields.analysisType?.[0] || fields.analysisType || 'sales';
+    const customPrompt = fields.customPrompt?.[0] || fields.customPrompt || null;
+    const includePythonAnalysis = fields.includePythonAnalysis?.[0] !== 'false';
 
-    console.log('Parsing WhatsApp chat...');
+    console.log(`Parsing WhatsApp chat (type: ${analysisType})...`);
     const chatData = parseWhatsAppChat(chatText);
 
     if (chatData.members.length === 0) {
-      return res.status(400).json({ error: 'Could not parse any messages. Please ensure this is a valid WhatsApp chat export.' });
+      return res.status(400).json({
+        error: 'Could not parse any messages. Please ensure this is a valid WhatsApp chat export.'
+      });
     }
 
     console.log('Extracting member directory...');
     const memberDirectory = extractMemberDirectory(chatData.members);
 
-    console.log('Analyzing for opportunities...');
-    const opportunities = apiKey ? await analyzeWithAI(chatData, apiKey) : getMockAnalysis(chatData);
+    // Run Python NLP analysis in parallel with AI analysis
+    let pythonAnalysis = null;
+    let aiAnalysis = null;
 
-    const report = generateReport(opportunities, memberDirectory);
+    const analysisPromises = [];
 
-    res.json({
+    // Python NLP analysis
+    if (includePythonAnalysis) {
+      console.log('Running Python NLP analysis...');
+      analysisPromises.push(
+        callPythonService(chatData.messages).then(result => {
+          pythonAnalysis = result;
+        })
+      );
+    }
+
+    // OpenAI analysis
+    console.log('Analyzing with AI...');
+    analysisPromises.push(
+      (apiKey
+        ? analyzeWithAI(chatData, apiKey, analysisType, customPrompt)
+        : Promise.resolve(getMockAnalysis(chatData))
+      ).then(result => {
+        aiAnalysis = result;
+      })
+    );
+
+    await Promise.all(analysisPromises);
+
+    // Generate comprehensive report
+    const report = generateReport(aiAnalysis, memberDirectory, pythonAnalysis);
+
+    // Prepare visualization data
+    const visualizationData = {};
+    if (pythonAnalysis) {
+      visualizationData.sentimentTimeline = pythonAnalysis.sentiment?.timeline || [];
+      visualizationData.activityByHour = pythonAnalysis.metrics?.activity_by_hour || {};
+      visualizationData.activityByDay = pythonAnalysis.metrics?.activity_by_day || {};
+      visualizationData.topKeywords = pythonAnalysis.keywords?.keywords?.slice(0, 30) || [];
+      visualizationData.topEmojis = pythonAnalysis.emojis?.top_emojis?.slice(0, 15) || [];
+      visualizationData.memberRelationships = pythonAnalysis.metrics?.member_relationships || {};
+      visualizationData.topics = pythonAnalysis.topics?.topics || [];
+    }
+
+    const response = {
       success: true,
+      analysisType,
       summary: {
         totalMembers: memberDirectory.length,
         totalMessages: chatData.totalMessages,
         dateRange: chatData.dateRange,
-        opportunitiesFound: opportunities.opportunities?.length || 0,
+        opportunitiesFound: aiAnalysis.opportunities?.length || 0,
+        fileHash: generateFileHash(chatText),
       },
       memberDirectory,
-      opportunities,
+      opportunities: aiAnalysis,
+      pythonAnalysis: pythonAnalysis || null,
+      visualizationData,
       report,
-    });
+    };
+
+    res.json(response);
+
   } catch (error) {
     console.error('Analysis error:', error);
     res.status(500).json({ error: error.message });

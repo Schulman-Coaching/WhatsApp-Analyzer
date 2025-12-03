@@ -1,0 +1,29 @@
+# WhatsApp Analyzer - Python NLP Service
+# FastAPI server dependencies
+
+# Web framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# NLP & Text Analysis
+vaderSentiment==3.3.2
+gensim==4.3.2
+spacy==3.7.2
+nltk==3.8.1
+scikit-learn==1.4.0
+
+# Data processing
+pandas==2.1.4
+numpy==1.26.3
+
+# Additional analysis
+emoji==2.10.0
+langdetect==1.0.9
+python-dateutil==2.8.2
+
+# API data validation
+pydantic==2.5.3
+
+# CORS support
+starlette==0.35.1

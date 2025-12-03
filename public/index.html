@@ -4,734 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WhatsApp Chat Analyzer - AI & Automation Opportunity Finder</title>
-  <style>
-    :root {
-      --primary: #25D366;
-      --primary-dark: #128C7E;
-      --secondary: #075E54;
-      --accent: #34B7F1;
-      --bg: #f0f2f5;
-      --card-bg: #ffffff;
-      --text: #1a1a1a;
-      --text-light: #667781;
-      --border: #e9edef;
-      --success: #25D366;
-      --warning: #FFB800;
-      --danger: #FF3B30;
-    }
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-
-    header {
-      background: linear-gradient(135deg, var(--secondary) 0%, var(--primary-dark) 100%);
-      color: white;
-      padding: 30px 0;
-      margin-bottom: 30px;
-    }
-
-    header h1 {
-      font-size: 2rem;
-      margin-bottom: 10px;
-    }
-
-    header p {
-      opacity: 0.9;
-      font-size: 1.1rem;
-    }
-
-    .upload-section {
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 40px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      margin-bottom: 30px;
-    }
-
-    .upload-zone {
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      padding: 60px 40px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      background: #fafafa;
-    }
-
-    .upload-zone:hover, .upload-zone.dragover {
-      border-color: var(--primary);
-      background: #f0fff4;
-    }
-
-    .upload-zone svg {
-      width: 64px;
-      height: 64px;
-      margin-bottom: 20px;
-      color: var(--primary);
-    }
-
-    .upload-zone h3 {
-      font-size: 1.3rem;
-      margin-bottom: 10px;
-    }
-
-    .upload-zone p {
-      color: var(--text-light);
-    }
-
-    .file-input {
-      display: none;
-    }
-
-    .api-key-section {
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
-    }
-
-    .api-key-section label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: 500;
-    }
-
-    .api-key-section input {
-      width: 100%;
-      max-width: 500px;
-      padding: 12px 16px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-    }
-
-    .api-key-section small {
-      display: block;
-      margin-top: 8px;
-      color: var(--text-light);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 24px;
-      border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: white;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-dark);
-    }
-
-    .btn-primary:disabled {
-      background: #ccc;
-      cursor: not-allowed;
-    }
-
-    .btn-secondary {
-      background: var(--secondary);
-      color: white;
-    }
-
-    .results-section {
-      display: none;
-    }
-
-    .results-section.visible {
-      display: block;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 20px;
-      margin-bottom: 30px;
-    }
-
-    .stat-card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    }
-
-    .stat-card h4 {
-      color: var(--text-light);
-      font-size: 0.9rem;
-      margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .stat-card .value {
-      font-size: 2rem;
-      font-weight: 700;
-      color: var(--secondary);
-    }
-
-    .tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
-      border-bottom: 2px solid var(--border);
-      padding-bottom: 10px;
-    }
-
-    .tab {
-      padding: 10px 20px;
-      border: none;
-      background: none;
-      cursor: pointer;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text-light);
-      border-radius: 8px 8px 0 0;
-      transition: all 0.2s ease;
-    }
-
-    .tab:hover {
-      color: var(--text);
-      background: rgba(0,0,0,0.05);
-    }
-
-    .tab.active {
-      color: var(--primary-dark);
-      border-bottom: 2px solid var(--primary);
-      margin-bottom: -12px;
-    }
-
-    .tab-content {
-      display: none;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    .card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      margin-bottom: 20px;
-    }
-
-    .card h3 {
-      margin-bottom: 16px;
-      color: var(--secondary);
-    }
-
-    .member-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 16px;
-    }
-
-    .member-card {
-      background: #fafafa;
-      border-radius: 10px;
-      padding: 16px;
-      border: 1px solid var(--border);
-    }
-
-    .member-card h4 {
-      font-size: 1rem;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .member-card .phone {
-      font-size: 0.85rem;
-      color: var(--text-light);
-      margin-bottom: 8px;
-    }
-
-    .member-card .stats {
-      display: flex;
-      gap: 16px;
-      font-size: 0.85rem;
-      color: var(--text-light);
-    }
-
-    .engagement-badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: 500;
-    }
-
-    .engagement-badge.very-high { background: #dcfce7; color: #166534; }
-    .engagement-badge.high { background: #d1fae5; color: #047857; }
-    .engagement-badge.medium { background: #fef3c7; color: #92400e; }
-    .engagement-badge.low { background: #fee2e2; color: #991b1b; }
-    .engagement-badge.minimal { background: #f3f4f6; color: #6b7280; }
-
-    .opportunity-card {
-      background: #fafafa;
-      border-radius: 10px;
-      padding: 20px;
-      border-left: 4px solid var(--primary);
-      margin-bottom: 16px;
-    }
-
-    .opportunity-card.high-priority {
-      border-left-color: var(--danger);
-    }
-
-    .opportunity-card.medium-priority {
-      border-left-color: var(--warning);
-    }
-
-    .opportunity-card h4 {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .priority-badge {
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-
-    .priority-badge.high { background: #fee2e2; color: #991b1b; }
-    .priority-badge.medium { background: #fef3c7; color: #92400e; }
-    .priority-badge.low { background: #d1fae5; color: #047857; }
-
-    .category-badge {
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      background: var(--accent);
-      color: white;
-    }
-
-    .opportunity-card p {
-      margin-bottom: 12px;
-      color: var(--text);
-    }
-
-    .opportunity-section {
-      margin-bottom: 16px;
-    }
-
-    .opportunity-section h5 {
-      font-size: 0.85rem;
-      color: var(--text-light);
-      margin-bottom: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .opportunity-section ul {
-      list-style: none;
-      padding-left: 0;
-    }
-
-    .opportunity-section li {
-      padding: 4px 0;
-      padding-left: 16px;
-      position: relative;
-      font-size: 0.95rem;
-    }
-
-    .opportunity-section li::before {
-      content: '•';
-      position: absolute;
-      left: 0;
-      color: var(--primary);
-    }
-
-    .evidence-quote {
-      background: white;
-      padding: 10px 14px;
-      border-radius: 8px;
-      border-left: 3px solid var(--accent);
-      font-style: italic;
-      font-size: 0.9rem;
-      margin: 6px 0;
-    }
-
-    .target-members {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .target-member {
-      background: var(--secondary);
-      color: white;
-      padding: 2px 10px;
-      border-radius: 12px;
-      font-size: 0.8rem;
-    }
-
-    .quick-wins {
-      background: linear-gradient(135deg, #fef3c7 0%, #fef9e7 100%);
-      border-radius: 12px;
-      padding: 20px;
-    }
-
-    .quick-win {
-      background: white;
-      padding: 16px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      border: 1px solid #fcd34d;
-    }
-
-    .quick-win:last-child {
-      margin-bottom: 0;
-    }
-
-    .quick-win h5 {
-      margin-bottom: 8px;
-    }
-
-    .group-profile {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px;
-    }
-
-    .profile-item {
-      text-align: center;
-      padding: 16px;
-      background: #fafafa;
-      border-radius: 8px;
-    }
-
-    .profile-item label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--text-light);
-      margin-bottom: 4px;
-      text-transform: uppercase;
-    }
-
-    .profile-item span {
-      font-weight: 600;
-      color: var(--secondary);
-    }
-
-    .export-section {
-      display: flex;
-      gap: 12px;
-      margin-top: 20px;
-    }
-
-    .loading {
-      display: none;
-      text-align: center;
-      padding: 60px;
-    }
-
-    .loading.visible {
-      display: block;
-    }
-
-    .spinner {
-      width: 50px;
-      height: 50px;
-      border: 4px solid var(--border);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 20px;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .error-message {
-      background: #fee2e2;
-      color: #991b1b;
-      padding: 16px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      display: none;
-    }
-
-    .error-message.visible {
-      display: block;
-    }
-
-    .search-box {
-      margin-bottom: 20px;
-    }
-
-    .search-box input {
-      width: 100%;
-      padding: 12px 16px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 15px;
-    }
-
-    .recommendation-box {
-      background: linear-gradient(135deg, var(--secondary) 0%, var(--primary-dark) 100%);
-      color: white;
-      padding: 24px;
-      border-radius: 12px;
-      margin-bottom: 24px;
-    }
-
-    .recommendation-box h3 {
-      color: white;
-      margin-bottom: 12px;
-    }
-
-    /* Upload method tabs */
-    .upload-tabs {
-      display: flex;
-      gap: 0;
-      margin-bottom: 24px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .upload-tab {
-      flex: 1;
-      padding: 14px 24px;
-      border: none;
-      background: #fafafa;
-      cursor: pointer;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text-light);
-      transition: all 0.2s ease;
-    }
-
-    .upload-tab:hover {
-      background: #f0f0f0;
-    }
-
-    .upload-tab.active {
-      background: var(--primary);
-      color: white;
-    }
-
-    .upload-method {
-      display: none;
-    }
-
-    .upload-method.active {
-      display: block;
-    }
-
-    /* Email integration styles */
-    .email-instructions {
-      text-align: center;
-      padding: 20px;
-    }
-
-    .email-icon {
-      color: var(--primary);
-      margin-bottom: 16px;
-    }
-
-    .email-instructions h3 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
-      color: var(--secondary);
-    }
-
-    .email-subtitle {
-      color: var(--text-light);
-      margin-bottom: 24px;
-    }
-
-    .email-address-box {
-      background: linear-gradient(135deg, var(--secondary) 0%, var(--primary-dark) 100%);
-      border-radius: 12px;
-      padding: 20px;
-      margin: 24px auto;
-      max-width: 500px;
-    }
-
-    .email-address-box label {
-      display: block;
-      color: rgba(255,255,255,0.8);
-      font-size: 0.9rem;
-      margin-bottom: 8px;
-    }
-
-    .email-address {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background: white;
-      padding: 12px 20px;
-      border-radius: 8px;
-    }
-
-    .email-address span {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: var(--secondary);
-    }
-
-    .copy-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--text-light);
-      padding: 4px;
-      border-radius: 4px;
-      transition: all 0.2s;
-    }
-
-    .copy-btn:hover {
-      background: var(--bg);
-      color: var(--primary);
-    }
-
-    .email-steps {
-      text-align: left;
-      max-width: 500px;
-      margin: 30px auto;
-      background: #fafafa;
-      border-radius: 12px;
-      padding: 24px;
-    }
-
-    .email-steps h4 {
-      margin-bottom: 16px;
-      color: var(--secondary);
-    }
-
-    .email-steps ol {
-      list-style: none;
-      counter-reset: steps;
-      padding: 0;
-    }
-
-    .email-steps li {
-      counter-increment: steps;
-      padding: 12px 0;
-      padding-left: 48px;
-      position: relative;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .email-steps li:last-child {
-      border-bottom: none;
-    }
-
-    .email-steps li::before {
-      content: counter(steps);
-      position: absolute;
-      left: 0;
-      top: 12px;
-      width: 32px;
-      height: 32px;
-      background: var(--primary);
-      color: white;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 600;
-      font-size: 0.9rem;
-    }
-
-    .email-steps li strong {
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .email-steps li span {
-      font-size: 0.9rem;
-      color: var(--text-light);
-    }
-
-    .email-features {
-      display: flex;
-      justify-content: center;
-      gap: 24px;
-      flex-wrap: wrap;
-      margin-top: 24px;
-    }
-
-    .email-features .feature {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-light);
-      font-size: 0.9rem;
-    }
-
-    .email-features .feature svg {
-      color: var(--primary);
-    }
-
-    @media (max-width: 768px) {
-      header h1 {
-        font-size: 1.5rem;
-      }
-
-      .upload-zone {
-        padding: 40px 20px;
-      }
-
-      .stats-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .tabs {
-        overflow-x: auto;
-      }
-
-      .email-features {
-        flex-direction: column;
-        align-items: center;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="css/main.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- d3 for word cloud (optional) -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-cloud@1.2.7/build/d3.layout.cloud.min.js"></script>
 </head>
 <body>
   <header>
     <div class="container">
-      <h1>WhatsApp Chat Analyzer</h1>
-      <p>Extract member directory & identify AI/automation sales opportunities</p>
+      <div>
+        <h1>WhatsApp Chat Analyzer</h1>
+        <p>Extract member directory & identify AI/automation sales opportunities</p>
+      </div>
+      <div class="header-actions">
+        <button class="theme-toggle" id="themeToggle" title="Toggle dark mode">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="container">
+    <!-- Upload Section -->
     <section class="upload-section">
       <!-- Upload method tabs -->
       <div class="upload-tabs">
@@ -741,6 +39,64 @@
 
       <!-- File upload method -->
       <div class="upload-method active" id="method-file">
+        <!-- Analysis Type Selector -->
+        <div class="analysis-types">
+          <div class="analysis-type selected" data-type="sales">
+            <div class="analysis-type-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="20" x2="12" y2="10"/>
+                <line x1="18" y1="20" x2="18" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="16"/>
+              </svg>
+            </div>
+            <h4>Sales Opportunities</h4>
+            <p>Identify AI/automation pain points</p>
+          </div>
+          <div class="analysis-type" data-type="community">
+            <div class="analysis-type-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <h4>Community Health</h4>
+            <p>Engagement & sentiment analysis</p>
+          </div>
+          <div class="analysis-type" data-type="support">
+            <div class="analysis-type-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/>
+              </svg>
+            </div>
+            <h4>Support Triage</h4>
+            <p>Issues, FAQs & automation</p>
+          </div>
+          <div class="analysis-type" data-type="custom">
+            <div class="analysis-type-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </div>
+            <h4>Custom Analysis</h4>
+            <p>Define your own focus</p>
+          </div>
+        </div>
+
+        <!-- Custom prompt section (hidden by default) -->
+        <div id="customPromptSection" style="display: none; margin-bottom: 20px;">
+          <label class="form-label">Custom Analysis Prompt</label>
+          <textarea
+            class="form-textarea"
+            id="customPrompt"
+            rows="4"
+            placeholder="Describe what you want to analyze... e.g., 'Find all mentions of competitors and analyze sentiment toward them'"
+          ></textarea>
+          <p class="form-hint">Be specific about what insights you're looking for</p>
+        </div>
+
         <div class="upload-zone" id="dropZone">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -750,14 +106,14 @@
           <input type="file" id="fileInput" class="file-input" accept=".txt">
         </div>
 
-        <div class="api-key-section">
-          <label for="apiKey">OpenAI API Key (optional, for enhanced analysis)</label>
-          <input type="password" id="apiKey" placeholder="sk-...">
-          <small>Your API key is used only for analysis and is not stored. Without it, you'll get basic analysis.</small>
+        <div class="api-key-section" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+          <label class="form-label" for="apiKey">OpenAI API Key (optional, for enhanced AI analysis)</label>
+          <input type="password" id="apiKey" class="form-input" style="max-width: 500px;" placeholder="sk-...">
+          <p class="form-hint">Your API key is used only for analysis and is not stored. Python NLP runs without it.</p>
         </div>
 
         <div style="margin-top: 24px; text-align: center;">
-          <button class="btn btn-primary" id="analyzeBtn" disabled>
+          <button class="btn btn-primary btn-lg" id="analyzeBtn" disabled>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
             </svg>
@@ -768,20 +124,20 @@
 
       <!-- Email integration method -->
       <div class="upload-method" id="method-email">
-        <div class="email-instructions">
-          <div class="email-icon">
+        <div class="email-instructions" style="text-align: center; padding: 20px;">
+          <div class="email-icon" style="color: var(--primary); margin-bottom: 16px;">
             <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h3>Automatic Email Analysis</h3>
-          <p class="email-subtitle">Forward your WhatsApp export and receive analysis automatically</p>
+          <h3 style="font-size: 1.5rem; margin-bottom: 8px; color: var(--text);">Automatic Email Analysis</h3>
+          <p style="color: var(--text-light); margin-bottom: 24px;">Forward your WhatsApp export and receive analysis automatically</p>
 
-          <div class="email-address-box">
-            <label>Send your chat export to:</label>
-            <div class="email-address" id="emailAddress">
-              <span>analyze@cognitiflow.org</span>
-              <button class="copy-btn" onclick="copyEmail()">
+          <div style="background: linear-gradient(135deg, var(--secondary) 0%, var(--primary-dark) 100%); border-radius: 12px; padding: 20px; margin: 24px auto; max-width: 500px;">
+            <label style="display: block; color: rgba(255,255,255,0.8); font-size: 0.9rem; margin-bottom: 8px;">Send your chat export to:</label>
+            <div id="emailAddress" style="display: flex; align-items: center; justify-content: center; gap: 12px; background: white; padding: 12px 20px; border-radius: 8px;">
+              <span style="font-size: 1.1rem; font-weight: 600; color: var(--secondary);">analyze@cognitiflow.org</span>
+              <button class="copy-btn" style="background: none; border: none; cursor: pointer; color: var(--text-light); padding: 4px;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                 </svg>
@@ -789,57 +145,46 @@
             </div>
           </div>
 
-          <div class="email-steps">
-            <h4>How it works:</h4>
-            <ol>
-              <li>
-                <strong>Export your WhatsApp chat</strong>
-                <span>Open chat > Menu > Export chat > Without Media</span>
+          <div style="text-align: left; max-width: 500px; margin: 30px auto; background: var(--border-light); border-radius: 12px; padding: 24px;">
+            <h4 style="margin-bottom: 16px; color: var(--secondary);">How it works:</h4>
+            <ol style="list-style: none; padding: 0; counter-reset: steps;">
+              <li style="counter-increment: steps; padding: 12px 0 12px 48px; position: relative; border-bottom: 1px solid var(--border);">
+                <span style="position: absolute; left: 0; top: 12px; width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">1</span>
+                <strong style="display: block; margin-bottom: 4px;">Export your WhatsApp chat</strong>
+                <span style="font-size: 0.9rem; color: var(--text-light);">Open chat > Menu > Export chat > Without Media</span>
               </li>
-              <li>
-                <strong>Email the .txt file</strong>
-                <span>Attach the exported file or paste content in the email body</span>
+              <li style="counter-increment: steps; padding: 12px 0 12px 48px; position: relative; border-bottom: 1px solid var(--border);">
+                <span style="position: absolute; left: 0; top: 12px; width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">2</span>
+                <strong style="display: block; margin-bottom: 4px;">Email the .txt file</strong>
+                <span style="font-size: 0.9rem; color: var(--text-light);">Attach the exported file or paste content in the email body</span>
               </li>
-              <li>
-                <strong>Receive your analysis</strong>
-                <span>Get a detailed report with member directory and opportunities</span>
+              <li style="counter-increment: steps; padding: 12px 0 12px 48px; position: relative;">
+                <span style="position: absolute; left: 0; top: 12px; width: 32px; height: 32px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">3</span>
+                <strong style="display: block; margin-bottom: 4px;">Receive your analysis</strong>
+                <span style="font-size: 0.9rem; color: var(--text-light);">Get a detailed report with member directory and opportunities</span>
               </li>
             </ol>
-          </div>
-
-          <div class="email-features">
-            <div class="feature">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>HTML report in email</span>
-            </div>
-            <div class="feature">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>CSV member directory attached</span>
-            </div>
-            <div class="feature">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>Full JSON report attached</span>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="error-message" id="errorMessage"></div>
+    <!-- Error Message -->
+    <div class="message message-error" id="errorMessage" style="display: none;"></div>
 
+    <!-- Loading State -->
     <div class="loading" id="loading">
       <div class="spinner"></div>
       <h3>Analyzing your chat...</h3>
-      <p>Extracting members and identifying opportunities</p>
+      <p class="loading-text">Running NLP analysis and identifying opportunities</p>
+      <div class="progress-bar" style="max-width: 400px; margin: 20px auto;">
+        <div class="progress" id="analysisProgress" style="width: 0%;"></div>
+      </div>
     </div>
 
+    <!-- Results Section -->
     <section class="results-section" id="results">
+      <!-- Stats Grid -->
       <div class="stats-grid">
         <div class="stat-card">
           <h4>Total Members</h4>
@@ -859,19 +204,23 @@
         </div>
       </div>
 
+      <!-- Tabs -->
       <div class="tabs">
         <button class="tab active" data-tab="opportunities">Opportunities</button>
+        <button class="tab" data-tab="insights">NLP Insights</button>
+        <button class="tab" data-tab="visualizations">Visualizations</button>
         <button class="tab" data-tab="directory">Member Directory</button>
         <button class="tab" data-tab="profile">Group Profile</button>
       </div>
 
+      <!-- Opportunities Tab -->
       <div class="tab-content active" id="tab-opportunities">
         <div class="recommendation-box" id="recommendation">
           <h3>Overall Recommendation</h3>
           <p id="recommendationText"></p>
         </div>
 
-        <div class="card quick-wins" id="quickWinsSection">
+        <div class="card quick-wins" id="quickWinsSection" style="display: none;">
           <h3 style="margin-bottom: 16px;">Quick Wins</h3>
           <div id="quickWinsList"></div>
         </div>
@@ -882,16 +231,71 @@
         </div>
       </div>
 
+      <!-- NLP Insights Tab -->
+      <div class="tab-content" id="tab-insights">
+        <div id="nlpInsights"></div>
+      </div>
+
+      <!-- Visualizations Tab -->
+      <div class="tab-content" id="tab-visualizations">
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Sentiment Over Time</h3>
+            <div class="chart-container">
+              <canvas id="sentimentChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Activity by Hour</h3>
+            <div class="chart-container">
+              <canvas id="activityHourChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Topic Distribution</h3>
+            <div class="chart-container">
+              <canvas id="topicsChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Top Contributors</h3>
+            <div class="chart-container">
+              <canvas id="engagementChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-top: 24px;">
+          <div class="chart-card">
+            <h3>Keyword Cloud</h3>
+            <div class="wordcloud-container" id="wordcloudContainer"></div>
+          </div>
+          <div class="chart-card">
+            <h3>Activity Heatmap</h3>
+            <div class="heatmap-container" id="activityHeatmap"></div>
+          </div>
+        </div>
+
+        <div class="chart-card" style="margin-top: 24px;">
+          <h3>Sentiment Distribution</h3>
+          <div class="chart-container" style="max-width: 400px; margin: 0 auto;">
+            <canvas id="sentimentDistChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Member Directory Tab -->
       <div class="tab-content" id="tab-directory">
         <div class="card">
           <h3>Member Directory</h3>
-          <div class="search-box">
-            <input type="text" id="memberSearch" placeholder="Search members...">
+          <div class="search-box" style="margin-bottom: 20px;">
+            <input type="text" id="memberSearch" class="form-input" placeholder="Search members...">
           </div>
           <div class="member-grid" id="memberGrid"></div>
         </div>
       </div>
 
+      <!-- Group Profile Tab -->
       <div class="tab-content" id="tab-profile">
         <div class="card">
           <h3>Group Profile</h3>
@@ -899,365 +303,31 @@
         </div>
       </div>
 
-      <div class="export-section">
+      <!-- Export Section -->
+      <div class="export-section" style="display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap;">
         <button class="btn btn-secondary" id="exportJson">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          Export JSON Report
+          Export JSON
         </button>
         <button class="btn btn-secondary" id="exportCsv">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          Export Members CSV
+          Export CSV
+        </button>
+        <button class="btn btn-primary" id="openExportModal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          More Export Options
         </button>
       </div>
     </section>
   </main>
 
-  <script>
-    let selectedFile = null;
-    let analysisData = null;
-
-    // DOM Elements
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const analyzeBtn = document.getElementById('analyzeBtn');
-    const apiKeyInput = document.getElementById('apiKey');
-    const loading = document.getElementById('loading');
-    const results = document.getElementById('results');
-    const errorMessage = document.getElementById('errorMessage');
-
-    // File handling
-    dropZone.addEventListener('click', () => fileInput.click());
-
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.classList.remove('dragover');
-    });
-
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        handleFile(files[0]);
-      }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) {
-        handleFile(e.target.files[0]);
-      }
-    });
-
-    function handleFile(file) {
-      if (!file.name.endsWith('.txt')) {
-        showError('Please upload a .txt file exported from WhatsApp');
-        return;
-      }
-      selectedFile = file;
-      dropZone.querySelector('h3').textContent = file.name;
-      dropZone.querySelector('p').textContent = `${(file.size / 1024).toFixed(1)} KB - Click to change`;
-      analyzeBtn.disabled = false;
-    }
-
-    // Analysis
-    analyzeBtn.addEventListener('click', async () => {
-      if (!selectedFile) return;
-
-      hideError();
-      loading.classList.add('visible');
-      results.classList.remove('visible');
-      analyzeBtn.disabled = true;
-
-      const formData = new FormData();
-      formData.append('chatFile', selectedFile);
-      if (apiKeyInput.value) {
-        formData.append('apiKey', apiKeyInput.value);
-      }
-
-      try {
-        const response = await fetch('/api/analyze', {
-          method: 'POST',
-          body: formData,
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || 'Analysis failed');
-        }
-
-        analysisData = data;
-        displayResults(data);
-      } catch (error) {
-        showError(error.message);
-      } finally {
-        loading.classList.remove('visible');
-        analyzeBtn.disabled = false;
-      }
-    });
-
-    function displayResults(data) {
-      // Stats
-      document.getElementById('statMembers').textContent = data.summary.totalMembers;
-      document.getElementById('statMessages').textContent = data.summary.totalMessages.toLocaleString();
-      document.getElementById('statOpportunities').textContent = data.summary.opportunitiesFound;
-
-      if (data.summary.dateRange.start && data.summary.dateRange.end) {
-        const start = new Date(data.summary.dateRange.start).toLocaleDateString();
-        const end = new Date(data.summary.dateRange.end).toLocaleDateString();
-        document.getElementById('statDateRange').textContent = `${start} - ${end}`;
-      }
-
-      // Opportunities
-      displayOpportunities(data.opportunities);
-
-      // Members
-      displayMembers(data.memberDirectory);
-
-      // Group Profile
-      displayGroupProfile(data.opportunities.groupProfile);
-
-      results.classList.add('visible');
-    }
-
-    function displayOpportunities(opportunities) {
-      // Recommendation
-      document.getElementById('recommendationText').textContent =
-        opportunities.overallRecommendation || 'Analysis complete.';
-
-      // Quick Wins
-      const quickWinsList = document.getElementById('quickWinsList');
-      quickWinsList.innerHTML = '';
-
-      if (opportunities.quickWins && opportunities.quickWins.length > 0) {
-        opportunities.quickWins.forEach(win => {
-          quickWinsList.innerHTML += `
-            <div class="quick-win">
-              <h5>${win.title}</h5>
-              <p>${win.description}</p>
-              <small>Effort: ${win.effort} | Impact: ${win.impact}</small>
-            </div>
-          `;
-        });
-        document.getElementById('quickWinsSection').style.display = 'block';
-      } else {
-        document.getElementById('quickWinsSection').style.display = 'none';
-      }
-
-      // Main Opportunities
-      const opportunitiesList = document.getElementById('opportunitiesList');
-      opportunitiesList.innerHTML = '';
-
-      if (opportunities.opportunities && opportunities.opportunities.length > 0) {
-        opportunities.opportunities.forEach(opp => {
-          const priorityClass = opp.priority === 'high' ? 'high-priority' :
-                               opp.priority === 'medium' ? 'medium-priority' : '';
-
-          opportunitiesList.innerHTML += `
-            <div class="opportunity-card ${priorityClass}">
-              <h4>
-                ${opp.title}
-                <span class="priority-badge ${opp.priority}">${opp.priority}</span>
-                <span class="category-badge">${opp.category || opp.serviceType}</span>
-              </h4>
-              <p>${opp.description}</p>
-
-              ${opp.painPoints && opp.painPoints.length > 0 ? `
-                <div class="opportunity-section">
-                  <h5>Pain Points Identified</h5>
-                  <ul>
-                    ${opp.painPoints.map(p => `<li>${p}</li>`).join('')}
-                  </ul>
-                </div>
-              ` : ''}
-
-              ${opp.evidence && opp.evidence.length > 0 ? `
-                <div class="opportunity-section">
-                  <h5>Evidence</h5>
-                  ${opp.evidence.map(e => `<div class="evidence-quote">${e}</div>`).join('')}
-                </div>
-              ` : ''}
-
-              <div class="opportunity-section">
-                <h5>Proposed Solution</h5>
-                <p>${opp.solution}</p>
-              </div>
-
-              <div class="opportunity-section">
-                <h5>Value Proposition</h5>
-                <p>${opp.valueProposition}</p>
-              </div>
-
-              ${opp.estimatedImpact ? `
-                <div class="opportunity-section">
-                  <h5>Estimated Impact</h5>
-                  <p>${opp.estimatedImpact}</p>
-                </div>
-              ` : ''}
-
-              ${opp.targetMembers && opp.targetMembers.length > 0 ? `
-                <div class="opportunity-section">
-                  <h5>Target Members</h5>
-                  <div class="target-members">
-                    ${opp.targetMembers.map(m => `<span class="target-member">${m}</span>`).join('')}
-                  </div>
-                </div>
-              ` : ''}
-            </div>
-          `;
-        });
-      } else {
-        opportunitiesList.innerHTML = '<p>No specific opportunities identified. Add an OpenAI API key for detailed analysis.</p>';
-      }
-    }
-
-    function displayMembers(members) {
-      const memberGrid = document.getElementById('memberGrid');
-
-      function renderMembers(filtered) {
-        memberGrid.innerHTML = '';
-        filtered.forEach(member => {
-          const engagementClass = member.engagementLevel.toLowerCase().replace(' ', '-');
-          memberGrid.innerHTML += `
-            <div class="member-card">
-              <h4>
-                ${member.name}
-                <span class="engagement-badge ${engagementClass}">${member.engagementLevel}</span>
-              </h4>
-              ${member.phone ? `<div class="phone">${member.phone}</div>` : ''}
-              <div class="stats">
-                <span>${member.messageCount} messages</span>
-                <span>Last active: ${member.lastActive ? new Date(member.lastActive).toLocaleDateString() : 'N/A'}</span>
-              </div>
-            </div>
-          `;
-        });
-      }
-
-      renderMembers(members);
-
-      // Search functionality
-      document.getElementById('memberSearch').addEventListener('input', (e) => {
-        const query = e.target.value.toLowerCase();
-        const filtered = members.filter(m =>
-          m.name.toLowerCase().includes(query) ||
-          (m.phone && m.phone.includes(query))
-        );
-        renderMembers(filtered);
-      });
-    }
-
-    function displayGroupProfile(profile) {
-      const groupProfile = document.getElementById('groupProfile');
-      groupProfile.innerHTML = `
-        <div class="profile-item">
-          <label>Group Type</label>
-          <span>${profile?.type || 'Unknown'}</span>
-        </div>
-        <div class="profile-item">
-          <label>Industry</label>
-          <span>${profile?.industry || 'Unknown'}</span>
-        </div>
-        <div class="profile-item">
-          <label>Size</label>
-          <span>${profile?.size || 'Unknown'}</span>
-        </div>
-        <div class="profile-item">
-          <label>Activity Level</label>
-          <span>${profile?.activityLevel || 'Unknown'}</span>
-        </div>
-        ${profile?.primaryTopics ? `
-          <div class="profile-item" style="grid-column: span 2;">
-            <label>Primary Topics</label>
-            <span>${profile.primaryTopics.join(', ')}</span>
-          </div>
-        ` : ''}
-      `;
-    }
-
-    // Tabs
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-        tab.classList.add('active');
-        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
-      });
-    });
-
-    // Export
-    document.getElementById('exportJson').addEventListener('click', () => {
-      if (!analysisData) return;
-      const blob = new Blob([JSON.stringify(analysisData.report, null, 2)], { type: 'application/json' });
-      downloadBlob(blob, 'whatsapp-analysis.json');
-    });
-
-    document.getElementById('exportCsv').addEventListener('click', () => {
-      if (!analysisData) return;
-      const headers = ['Name', 'Phone', 'Messages', 'Engagement', 'Last Active'];
-      const rows = analysisData.memberDirectory.map(m => [
-        m.name,
-        m.phone || '',
-        m.messageCount,
-        m.engagementLevel,
-        m.lastActive ? new Date(m.lastActive).toLocaleDateString() : ''
-      ]);
-
-      const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
-      downloadBlob(blob, 'member-directory.csv');
-    });
-
-    function downloadBlob(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    // Error handling
-    function showError(message) {
-      errorMessage.textContent = message;
-      errorMessage.classList.add('visible');
-    }
-
-    function hideError() {
-      errorMessage.classList.remove('visible');
-    }
-
-    // Upload method tabs
-    document.querySelectorAll('.upload-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.upload-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.upload-method').forEach(m => m.classList.remove('active'));
-
-        tab.classList.add('active');
-        document.getElementById(`method-${tab.dataset.method}`).classList.add('active');
-      });
-    });
-
-    // Copy email address
-    function copyEmail() {
-      const email = document.querySelector('#emailAddress span').textContent;
-      navigator.clipboard.writeText(email).then(() => {
-        const btn = document.querySelector('.copy-btn');
-        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>';
-        setTimeout(() => {
-          btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>';
-        }, 2000);
-      });
-    }
-  </script>
+  <!-- Main App Script -->
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
